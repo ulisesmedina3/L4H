@@ -1,1 +1,0 @@
-/usr/bin/cc CMakeFiles/H2.dir/src/main.c.o -o H2  -lm 
