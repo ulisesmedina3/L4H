@@ -205,76 +205,53 @@ static int QueryFibonacci(int index) {
 
 
 int main(int argc, char *argv[]) {
-
-    int num_terms;
+  int num_terms;
 
   // Validate the number of command-line arguments.
-
-    if (argc != 2) {
-
+  if (argc != 2) {
     fprintf(stderr, "Usage: %s <num_terms>\n", argv[0]);
-
     return EXIT_FAILURE;
-
   }
 
   // Validate the number of Fibonacci terms.
-
   if (ParseNumber(argv[1], 1, MAX_TERMS, &num_terms) == -1) {
-
     fprintf(stderr, "Number of terms must be between 1 and %d.\n",
-
             MAX_TERMS);
-
     return EXIT_FAILURE;
-
   }
 
   // Generate the binary file.
-
   if (GenerateFibonacci(num_terms) == -1) {
-
     return EXIT_FAILURE;
-
   }
 
-  //Verify file size and recurrence.
-
+  // Verify file size and recurrence.
   if (VerifyFibonacci(num_terms) == -1) {
-
     return EXIT_FAILURE;
-
   }
 
   // Request the index from the user.
-
   printf("Which term index do you want to query (0..%d)? ",
-
          num_terms - 1);
 
   fflush(stdout);
 
   char input[128];
-
   int index;
 
   // Read and validate the requested index.
-
   if (fgets(input, sizeof(input), stdin) == NULL ||
-
       (strchr(input, '\n') == NULL && !feof(stdin)) ||
-
       ParseNumber(input, 0, num_terms - 1, &index) == -1) {
-
     fprintf(stderr, "Invalid index. Enter a number from 0 to %d.\n",
-
             num_terms - 1);
-
     return EXIT_FAILURE;
+  }
 
-        if (QueryFibonacci(index) == -1) {
+  // Retrieve the requested Fibonacci term.
+  if (QueryFibonacci(index) == -1) {
     return EXIT_FAILURE;
-    }
+  }
 
-    return EXIT_SUCCESS;
+  return EXIT_SUCCESS;
 }

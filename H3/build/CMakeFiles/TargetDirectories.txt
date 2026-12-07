@@ -1,0 +1,3 @@
+/workspaces/L4H/H3/build/CMakeFiles/H3.dir
+/workspaces/L4H/H3/build/CMakeFiles/edit_cache.dir
+/workspaces/L4H/H3/build/CMakeFiles/rebuild_cache.dir

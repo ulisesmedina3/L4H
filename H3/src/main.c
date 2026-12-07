@@ -26,14 +26,13 @@ typedef struct {
   size_t match_count;
 } ThreadData;
 
-size_t segment_size = file_size / NUM_THREADS;
-
 // Searches the assigned segment and decodes matching tags.
 static void *SearchSegment(void *arg) {
   ThreadData *data = arg;
 
-  char tag[7];
-  snprintf(tag, sizeof(tag), "TAG_%d:", data->thread_id);
+  // Generate the tag using the thread index.
+  char tag[] = "TAG_0:";
+  tag[4] = (char)('0' + data->thread_id);
 
   size_t tag_len = strlen(tag);
 
@@ -82,7 +81,7 @@ static int Cleanup(void *mapping, size_t file_size,
                    bool locked, int fd) {
   int status = EXIT_SUCCESS;
 
-  // Unlock the memory only if mlock() succeeded.
+  // Unlock memory only if mlock() succeeded.
   if (locked && munlock(mapping, file_size) == -1) {
     perror("munlock");
     status = EXIT_FAILURE;
@@ -103,7 +102,6 @@ static int Cleanup(void *mapping, size_t file_size,
   return status;
 }
 
-   
 int main(int argc, char *argv[]) {
   // Validate the command-line argument.
   if (argc != 2) {
@@ -141,7 +139,6 @@ int main(int argc, char *argv[]) {
 
   size_t file_size = (size_t)file_info.st_size;
 
-
   // Map the file into the process address space.
   void *mapping = mmap(NULL, file_size,
                        PROT_READ, MAP_PRIVATE, fd, 0);
@@ -159,7 +156,8 @@ int main(int argc, char *argv[]) {
     perror("mlock (continuing without memory locking)");
   }
 
-    pthread_t threads[NUM_THREADS];
+  // Declare the worker threads and their associated data.
+  pthread_t threads[NUM_THREADS];
   ThreadData data[NUM_THREADS];
 
   size_t segment_size = file_size / NUM_THREADS;
@@ -173,6 +171,7 @@ int main(int argc, char *argv[]) {
 
     data[i].start = (size_t)i * segment_size;
 
+    // Assign any remaining bytes to the final thread.
     data[i].end = (i == NUM_THREADS - 1)
                       ? file_size
                       : (size_t)(i + 1) * segment_size;
@@ -189,7 +188,7 @@ int main(int argc, char *argv[]) {
     created++;
   }
 
-    // Wait for every successfully created thread.
+  // Wait for every successfully created thread.
   for (int i = 0; i < created; i++) {
     int result = pthread_join(threads[i], NULL);
 
@@ -209,7 +208,7 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
-    // Assemble the message in thread-index order.
+  // Assemble the message in thread-index order.
   char message[NUM_THREADS + 1];
 
   for (int i = 0; i < NUM_THREADS; i++) {
@@ -219,9 +218,9 @@ int main(int argc, char *argv[]) {
   // Terminate the string.
   message[NUM_THREADS] = '\0';
 
+  // Print the final decoded message.
   printf("Decoded message: %s\n", message);
 
   // Release all acquired resources.
   return Cleanup(mapping, file_size, locked, fd);
 }
-

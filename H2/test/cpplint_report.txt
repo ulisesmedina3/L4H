@@ -1,0 +1,5 @@
+/workspaces/L4H/H2/test/./cpplint.py:7605: DeprecationWarning: codecs.open() is deprecated. Use open() instead.
+  with codecs.open(filename, "r", "utf8", "replace") as target_file:
+../src/main.c:22:  Use int16_t/int64_t/etc, rather than the C type long  [runtime/int] [4]
+Done processing ../src/main.c
+Total errors found: 1
