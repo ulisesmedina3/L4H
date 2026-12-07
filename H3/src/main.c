@@ -140,3 +140,88 @@ int main(int argc, char *argv[]) {
   }
 
   size_t file_size = (size_t)file_info.st_size;
+
+
+  // Map the file into the process address space.
+  void *mapping = mmap(NULL, file_size,
+                       PROT_READ, MAP_PRIVATE, fd, 0);
+
+  if (mapping == MAP_FAILED) {
+    perror("mmap");
+    close(fd);
+    return EXIT_FAILURE;
+  }
+
+  // Attempt to lock the mapped pages in physical memory.
+  bool locked = (mlock(mapping, file_size) == 0);
+
+  if (!locked) {
+    perror("mlock (continuing without memory locking)");
+  }
+
+    pthread_t threads[NUM_THREADS];
+  ThreadData data[NUM_THREADS];
+
+  size_t segment_size = file_size / NUM_THREADS;
+  int created = 0;
+
+  // Configure and create each worker thread.
+  for (int i = 0; i < NUM_THREADS; i++) {
+    data[i].thread_id = i;
+    data[i].base = mapping;
+    data[i].file_size = file_size;
+
+    data[i].start = (size_t)i * segment_size;
+
+    data[i].end = (i == NUM_THREADS - 1)
+                      ? file_size
+                      : (size_t)(i + 1) * segment_size;
+
+    int result = pthread_create(&threads[i], NULL,
+                                SearchSegment, &data[i]);
+
+    if (result != 0) {
+      fprintf(stderr, "pthread_create: %s\n",
+              strerror(result));
+      break;
+    }
+
+    created++;
+  }
+
+    // Wait for every successfully created thread.
+  for (int i = 0; i < created; i++) {
+    int result = pthread_join(threads[i], NULL);
+
+    if (result != 0) {
+      fprintf(stderr, "pthread_join: %s\n",
+              strerror(result));
+
+      // A worker may still be accessing mapped memory.
+      // Process termination will release its resources.
+      exit(EXIT_FAILURE);
+    }
+  }
+
+  // Reject incomplete thread creation.
+  if (created != NUM_THREADS) {
+    Cleanup(mapping, file_size, locked, fd);
+    return EXIT_FAILURE;
+  }
+
+    // Assemble the message in thread-index order.
+  char message[NUM_THREADS + 1];
+
+  for (int i = 0; i < NUM_THREADS; i++) {
+    message[i] = data[i].decoded;
+  }
+
+  // Terminate the string.
+  message[NUM_THREADS] = '\0';
+
+  printf("Decoded message: %s\n", message);
+
+  // Release all acquired resources.
+  return Cleanup(mapping, file_size, locked, fd);
+}
+
