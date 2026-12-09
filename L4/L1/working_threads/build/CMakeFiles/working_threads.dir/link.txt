@@ -1,0 +1,1 @@
+/usr/bin/cc CMakeFiles/working_threads.dir/src/main.c.o -o working_threads  -lm 

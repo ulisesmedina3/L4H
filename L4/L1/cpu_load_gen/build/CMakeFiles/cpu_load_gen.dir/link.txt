@@ -1,0 +1,1 @@
+/usr/bin/cc CMakeFiles/cpu_load_gen.dir/src/main.c.o -o cpu_load_gen  -lm 
